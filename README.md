@@ -14,7 +14,8 @@ Python 3.10 or later (tested with 3.13.9):
 ## Run
 
 Run everything from the project folder, in this order. Scripts: `python code/<name>.py`. Notebooks: open them in
-JupyterLab and run all cells, or `jupyter nbconvert --to notebook --execute --inplace code/<name>.ipynb`.
+JupyterLab and run all cells, or `python -m nbconvert --to notebook --execute --inplace code/<name>.ipynb` (with the
+same `python` as the scripts, so the notebooks use the packages you installed).
 
 **Quick path (Nuvolos workspace, about 15 minutes; no key needed).** The FIRMS detections are already in
 `data/processed/firms/`, so the satellite download is skipped:

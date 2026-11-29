@@ -339,7 +339,9 @@ forecast tests --- lives in one module, \texttt{helpers.py}. The analysis uses p
 FIRMS-derived files are in the repository, everything after the seven-hour FIRMS download reruns in about a quarter
 of an hour on a laptop, the longest notebook taking three minutes. JODI and EIA revise their files every month, so the
 analysis keeps the months of the files used here (JODI to August 2026, EIA to June 2026), and a re-download that
-differs from those files is flagged.
+differs from those files is flagged. A reproduction from a clean copy on 30 November 2026, with the providers'
+revised files and newer package versions, gave identical results for the training years and mean absolute test errors
+within 0.05 percentage points of those reported here.
 
 % ---------------------------------------------------------------------------------------------------------
 \section{Results}

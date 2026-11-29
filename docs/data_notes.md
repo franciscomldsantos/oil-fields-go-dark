@@ -450,3 +450,24 @@ file, and nothing is filled from another source.
   CC0 data can be committed. The old single file
   `firms_night_flare_detections.csv.gz` (partial Iraq run, 7 November) is no
   longer produced and is git-ignored.
+
+## Reproduction check (30 November 2026)
+
+The repository was cloned into an empty folder and the README's quick path was
+followed exactly, in a new virtual environment built from `requirements.txt`
+(which installed newer versions than those used for the paper: numpy 2.5.5,
+pandas 3.1.1, scikit-learn 1.9.1). Every script and notebook ran without error
+(about 12 minutes plus 3 minutes of installation).
+
+- The EOG files had not changed. The JODI 2025 and 2026 files and EIA's bulk
+  files had been revised since 2 and 7 November, and the download check said so.
+  JODI now ran to September 2026 and EIA to July 2026; `helpers.LAST_MONTH`
+  keeps the paper's months.
+- Every result estimated on the training years was identical: regression
+  coefficients, country slopes, validation grids, Gaussian-process validation,
+  the Kuwait/Saudi 2026 table.
+- Results that use the test months moved slightly, because JODI filled two
+  previously missing 2026 country-months (162 test months instead of 160) and
+  EIA revised a few 2026 values (Saudi Arabia, February to March: -30.8%
+  instead of -30.3%). Mean absolute test errors changed by at most 0.05 percentage points; no
+  conclusion changed (heat-only gain p = 0.095 instead of 0.107).
