@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Robustness checks: each reruns the regressions of the main model on its own training and test months. FRP slope: change in log FRP per night in the drift + heat model; joint p: test that all four heat slopes are zero; gain p: test of the heat-only model's squared-error gain over the naive forecast.}
+\label{tab:robustness}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+check & train & test & FRP slope & p & joint p & MAE naive & MAE heat only & gain p \\
+\midrule
+main: S-NPP heat, JODI output & 1870 & 160 & -0.023 & 0.102 & 0.366 & 5.02 & 5.05 & 0.107 \\
+(a) S-NPP heat, EIA output & 2324 & 270 & -0.011 & 0.090 & 0.150 & 4.42 & 4.66 & 0.084 \\
+(b) S-NPP heat, JODI output, 2018-04 onward & 844 & 158 & -0.029 & 0.005 & 0.006 & 5.08 & 5.14 & 0.375 \\
+(b) N-20 heat, JODI output, 2018-04 onward & 844 & 158 & -0.027 & 0.056 & 0.069 & 5.08 & 5.18 & 0.278 \\
+(c) S-NPP heat, JODI output, no seasonal adjustment & 1870 & 160 & -0.011 & 0.172 & 0.268 & 5.02 & 5.05 & 0.421 \\
+(d) US areas: S-NPP heat, EIA state output & 2015 & 260 & -0.011 & 0.111 & 0.056 & 2.58 & 2.58 & 0.562 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

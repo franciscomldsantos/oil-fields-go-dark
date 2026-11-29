@@ -201,16 +201,40 @@ def heat_levels(panel, sensor="snpp"):
     return out
 
 
-def changes(panel, sensor="snpp", target="jodi"):
+def seasonal_profile(levels):
+    """Each country's average calendar-month pattern in the heat signals.
+
+    For every country and calendar month: the mean deviation of each signal from
+    the country's own mean, over the training months only (up to TRAIN_LAST), so
+    nothing from the test years is used. Heat has a strong calendar cycle (cloud
+    seasons, winter, short summer nights) that crude output does not share.
+    """
+    train = levels[levels["month"] <= TRAIN_LAST].dropna(subset=LEVELS)
+    deviation = train[LEVELS] - train.groupby("country")[LEVELS].transform("mean")
+    return deviation.groupby([train["country"], train["month"].str[5:]]).mean()
+
+
+def deseasonalise(levels, profile):
+    """Subtract each country's calendar-month pattern (from seasonal_profile) from the signals."""
+    key = pd.MultiIndex.from_arrays([levels["country"], levels["month"].str[5:]])
+    out = levels.copy()
+    out[LEVELS] = levels[LEVELS].to_numpy() - profile.reindex(key).to_numpy()
+    return out
+
+
+def changes(panel, sensor="snpp", target="jodi", seasonal=True):
     """One row per country and month t with a reported target value.
 
     dy is the change in log output since the last reported month s (the naive
     baseline predicts dy = 0, i.e. output stays at its last reported value); the
-    d_* columns are the changes in the heat signals over the same months. Rows are
+    d_* columns are the changes in the heat signals over the same months, after
+    removing each country's calendar pattern (unless seasonal=False). Rows are
     dropped when s is more than MAX_GAP months before t, or when heat is missing
     in s or t. Nothing is filled in.
     """
     df = heat_levels(panel, sensor)
+    if seasonal:
+        df = deseasonalise(df, seasonal_profile(df))
     df["y"] = panel[TARGETS[target]]
     df = df[df["y"] > 0].sort_values(["country", "month"]).copy()   # months with a reported value
     df["ordinal"] = pd.PeriodIndex(df["month"], freq="M").asi8
@@ -236,6 +260,58 @@ def errors(actual, predicted):
     """MAE and RMSE of predicted changes in log output, in percent (100 x log points)."""
     e = 100 * (np.asarray(actual, float) - np.asarray(predicted, float))
     return {"n": len(e), "mae_pct": float(np.mean(np.abs(e))), "rmse_pct": float(np.sqrt(np.mean(e ** 2)))}
+
+
+CHANGE_FORMULAS = {   # the 2 x 2 design of notebook 09; the naive forecast (no change) needs no fit
+    "heat only": "dy ~ 0 + " + " + ".join(SIGNALS),
+    "drift": "dy ~ 0 + C(country)",
+    "drift + heat": "dy ~ 0 + C(country) + " + " + ".join(SIGNALS),
+}
+
+
+def fit_change_models(train):
+    """Fit the three regressions of CHANGE_FORMULAS, with standard errors clustered by country."""
+    import statsmodels.formula.api as smf
+    groups = pd.factorize(train["country"])[0]
+    return {name: smf.ols(f, data=train).fit(cov_type="cluster", cov_kwds={"groups": groups}, use_t=True)
+            for name, f in CHANGE_FORMULAS.items()}
+
+
+def predict_changes(test, fits):
+    """Predicted changes in log output for the test months: naive (0) and each fitted model."""
+    pred = test.copy()
+    pred["naive"] = 0.0
+    for name, fit in fits.items():
+        pred[name] = fit.predict(test)
+    return pred
+
+
+def forecast_table(pred, models):
+    """Errors (in percent) of each model's predicted changes, and the test of its gain over the naive forecast."""
+    rows = {}
+    for m in models:
+        rows[m] = errors(pred["dy"], pred[m])
+        if m != "naive":
+            gain = loss_gain(pred["dy"], pred[m], pred["country"])
+            rows[m] |= {"gain_vs_naive": gain["mean_loss_gain"], "gain_p": gain["p"]}
+    return pd.DataFrame(rows).T
+
+
+def loss_gain(actual, predicted, groups):
+    """Does a model beat the naive baseline (predicted change 0) by more than chance?
+
+    For each test month the loss difference d = (naive error)^2 - (model error)^2, in
+    squared percentage points; its mean is tested against zero with standard errors
+    clustered by country (a panel version of the Diebold-Mariano comparison).
+    Positive = the model beats the naive baseline.
+    """
+    import statsmodels.formula.api as smf
+    actual, predicted = np.asarray(actual, float), np.asarray(predicted, float)
+    df = pd.DataFrame({"d": 1e4 * (actual ** 2 - (actual - predicted) ** 2)})
+    fit = smf.ols("d ~ 1", data=df).fit(cov_type="cluster", cov_kwds={"groups": pd.factorize(groups)[0]},
+                                        use_t=True)
+    return {"mean_loss_gain": float(fit.params["Intercept"]), "se": float(fit.bse["Intercept"]),
+            "p": float(fit.pvalues["Intercept"])}
 
 
 def year_folds(train, first_val_year=2018):
@@ -271,11 +347,14 @@ def latex_table(df, name, caption, label, index=False):
     """Write df as a booktabs LaTeX table to paper/tables/<name>.tex (values as already formatted)."""
     df = df.reset_index() if index else df
     esc = lambda v: str(v).replace("&", r"\&").replace("%", r"\%").replace("_", r"\_")
+    caption = caption.replace("%", r"\%")     # % starts a comment in LaTeX
+    # adjustbox shrinks a table only if it is wider than the text block (package adjustbox, see paper/main.tex)
     lines = [r"\begin{table}[htbp]", r"\centering", r"\small",
              rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+             r"\begin{adjustbox}{max width=\linewidth}",
              r"\begin{tabular}{l" + "r" * (df.shape[1] - 1) + "}", r"\toprule",
              " & ".join(esc(c) for c in df.columns) + r" \\", r"\midrule"]
     lines += [" & ".join("" if pd.isna(v) else esc(v) for v in row) + r" \\" for row in df.itertuples(index=False)]
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    lines += [r"\bottomrule", r"\end{tabular}", r"\end{adjustbox}", r"\end{table}"]
     TABLES.mkdir(parents=True, exist_ok=True)
     (TABLES / f"{name}.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")

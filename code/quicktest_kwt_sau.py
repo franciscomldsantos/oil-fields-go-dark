@@ -28,13 +28,11 @@ import argparse
 import csv
 import gzip
 import importlib
-import io
 import math
 from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
-from scipy.spatial import cKDTree
 
 from helpers import FLARE_RADIUS_KM, PROCESSED, RAW, chord_to_km, get_firms_key, km_to_chord, to_unit_xyz
 

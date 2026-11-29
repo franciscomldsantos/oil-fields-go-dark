@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Regressions with country fixed effects, training years 2012-2024. Changes: change in log output since the last reported month on the changes in the four deseasonalised heat signals (the main model, n = 1,870). Levels: log output on the signals in levels (descriptive, n = 1,886). Standard errors clustered by country (15 clusters), p-values from t(14).}
+\label{tab:regression}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+signal & changes: coef & (s.e.) & p & levels: coef & (s.e.)  & p  \\
+\midrule
+FRP per observed night (log) & -0.0228 & (0.0130) & 0.102 & -0.136 & (0.103) & 0.207 \\
+detections per observed night (log) & 0.0513 & (0.0337) & 0.151 & 0.245 & (0.161) & 0.149 \\
+active sites (log) & -0.0040 & (0.0138) & 0.774 & 0.456 & (0.301) & 0.152 \\
+share of nights with a detection & -0.0371 & (0.0424) & 0.396 & -0.468 & (0.215) & 0.047 \\
+joint test, all four (p) & 0.366 &  &  &  &  &  \\
+$R^2$ added by heat & 0.010 &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

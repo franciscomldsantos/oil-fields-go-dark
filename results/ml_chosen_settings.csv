@@ -1,0 +1,3 @@
+family,setting,mae_pct,rmse_pct
+forest,"depth 2, leaf 50",3.0105038841455474,5.536242881846904
+network,"layers (32, 16), alpha 10",3.0108639194571687,5.523434221949821

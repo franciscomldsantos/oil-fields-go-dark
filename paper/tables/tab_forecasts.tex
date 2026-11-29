@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Out-of-sample forecasts of the monthly change in log output, test years 2025-2026 (160 country-months, 9 countries). Gain: mean reduction in squared error relative to the naive forecast (squared percentage points); p from standard errors clustered by country.}
+\label{tab:forecasts}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr}
+\toprule
+model & MAE (\%) & RMSE (\%) & gain vs naive & p \\
+\midrule
+naive (no change) & 5.02 & 14.04 &  &  \\
+country drift & 5.20 & 14.07 & -0.69 & 0.239 \\
+heat only & 5.05 & 13.99 & 1.42 & 0.107 \\
+drift + heat (fixed effects) & 5.21 & 14.02 & 0.57 & 0.574 \\
+random forest & 5.14 & 13.97 & 1.85 & 0.214 \\
+neural network & 5.19 & 13.99 & 1.55 & 0.325 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
