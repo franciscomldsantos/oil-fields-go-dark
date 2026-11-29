@@ -337,7 +337,9 @@ this paper. Code used in several places --- the heat signals, the seasonal adjus
 forecast tests --- lives in one module, \texttt{helpers.py}. The analysis uses pandas, NumPy, SciPy, statsmodels
 \cite{Seabold2010} and scikit-learn \cite{Pedregosa2011}; seeds are fixed and paths relative. Because the
 FIRMS-derived files are in the repository, everything after the seven-hour FIRMS download reruns in about a quarter
-of an hour on a laptop, the longest notebook taking three minutes.
+of an hour on a laptop, the longest notebook taking three minutes. JODI and EIA revise their files every month, so the
+analysis keeps the months of the files used here (JODI to August 2026, EIA to June 2026), and a re-download that
+differs from those files is flagged.
 
 % ---------------------------------------------------------------------------------------------------------
 \section{Results}
