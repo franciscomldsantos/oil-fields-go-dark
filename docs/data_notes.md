@@ -128,7 +128,7 @@ so the panels can be rebuilt without the 1.6 GB of raw FIRMS data: run 01, 04,
   Over the Kuwait/Saudi box, the UTC days with no Suomi-NPP rows are:
   2025-07-05 to 07-07 and 2025-11-11 (both unlisted), 2026-03-09 evening to
   03-12, 2026-04-28 to 04-30, 2026-06-01 to 06-02, and 2026-07-10 evening to
-  07-16. **Decided 29 Nov 2026 by the user:** trust the data the API returns
+  07-16. **Decided 29 Nov 2026:** trust the data the API returns
   rather than the list. A night counts as observed when its main pass has rows
   (the quick test's `api_data` rule). The gap list is not used.
 - **Rate limit.** Requests start at least 1.5 s apart (about 4,000
@@ -181,8 +181,8 @@ as separate series and never added together.
 ### Observed nights (`firms_observed_nights.csv`)
 
 A night with no detection at a country's flares is either a real 0 (the flares
-were out) or a night the satellite did not see. **Rule (decided 29 Nov 2026 by
-the user):** use the data, not FIRMS' missing-day list; a night is observed when
+were out) or a night the satellite did not see. **Rule (decided 29 Nov 2026):**
+use the data, not FIRMS' missing-day list; a night is observed when
 its main pass has at least one night row. The full boxes span up to 157 degrees
 of longitude, so the rule is applied per country:
 
@@ -305,7 +305,7 @@ check series). They are never added or averaged.
 
 ## Quick test - Kuwait and Saudi Arabia, January 2025 to November 2026
 
-Script: `code/quicktest_kwt_sau.py`. The user asked for this before the full
+Script: `code/quicktest_kwt_sau.py`. This test was run before the full
 run, which was paused with Iraq 2012-2018 saved. Iraq 2019 had reached
 2019-08-19 when the earlier session ended, but it was not saved, because year
 files are written only when complete.
@@ -345,7 +345,7 @@ files are written only when complete.
 
 ## Sources added on 7 November 2026 (for robustness)
 
-The user asked for the sources that make the work most robust under the course
+These sources were added to make the work more robust under the course
 requirements. Four additions were chosen; each is kept as its own column or
 file, and nothing is filled from another source.
 
@@ -409,7 +409,7 @@ file, and nothing is filled from another source.
 - Suomi NPP stopped delivering new data at 15:40 UTC on 2 November 2026 (NASA
   notice in `docs/sources.md`). The Suomi-NPP record is therefore 2012-01-20 to
   2026-11-02, and "to today" can only be reached with NOAA-20 or NOAA-21.
-- The user approved downloading `VIIRS_NOAA20_SP` (from 2018-04-01) and
+- It was decided to download `VIIRS_NOAA20_SP` (from 2018-04-01) and
   `VIIRS_NOAA20_NRT` as a **separate series**, never added to Suomi-NPP. This
   gives an overlap of about 8.5 years to test whether results hold when the
   sensor changes. The quick test showed the two sensors agree closely month by

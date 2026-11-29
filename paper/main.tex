@@ -1,0 +1,576 @@
+% Paper for the Advanced Data Analytics semester project, HEC Lausanne, autumn 2026.
+% Written for the SIAM article class. Compile in the Overleaf "Template for SIAM Journals":
+% upload this file, references.bib, the folder tables/ and the PDF figures from ../figures/
+% (into a folder figures/), set main.tex as the main document and compile with pdfLaTeX.
+% If the template's class file has a different name than siamart220329.cls, change line 7.
+\documentclass[onefignum,onetabnum]{siamart220329}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\graphicspath{{figures/}{../figures/}}
+
+\newcommand{\dd}{\Delta}
+
+\headers{Did the oil fields go dark?}{F. M. Lameiras dos Santos}
+
+\title{Did the oil fields go dark? Satellite flare heat and monthly crude oil output, 2012--2026\thanks{Semester
+project, Advanced Data Analytics, HEC Lausanne, autumn 2026.}}
+
+\author{Francisco Manuel Lameiras dos Santos\thanks{HEC Lausanne, University of Lausanne, Switzerland.}}
+
+\begin{document}
+
+\maketitle
+
+% ---------------------------------------------------------------------------------------------------------
+\begin{abstract}
+Gas flares burn next to oil wells, and satellites see them every night. This paper asks whether the heat of those
+flares predicts a country's monthly crude oil output, and whether it revealed the Gulf shut-ins of spring 2026. I
+build a monthly panel for 15 large producers from 2012 to 2026: 11 million night-time detections from the VIIRS
+sensors on Suomi-NPP and NOAA-20 at 26,587 oil-field flare sites, with a data-based rule that separates
+nights the satellite did not see from nights the flares were really out. The target is the monthly change in
+official output (JODI) and the benchmark is the naive forecast that output stays at its last reported value. Three
+methods each have one job: a regression with country fixed effects answers the question, a random forest and a
+small neural network check whether the answer depends on assuming straight lines, and a Gaussian process supplies the
+uncertainty needed to judge the 2026 events. The answer is mostly negative. Pooled across countries, heat changes do
+not predict output changes, and no model beats the naive forecast on the 2025--2026 test months (mean absolute errors
+of 5.0--5.2\%, against 5.0\% for the naive forecast). Heat tracks output only in some countries that flare a large
+share of their gas, such as Iraq and
+Nigeria. Iraq's 2026 shut-in was plainly visible in heat; Kuwait's and Saudi Arabia's were not, in the month they
+happened. The conclusions hold with EIA estimates instead of JODI, with NOAA-20 instead of Suomi-NPP, and within the
+United States.
+\end{abstract}
+
+\begin{keywords}
+gas flaring, VIIRS, nowcasting, oil production, panel regression, random forest, Gaussian process
+\end{keywords}
+
+\begin{MSCcodes}
+62P20, 62P12, 62G08
+\end{MSCcodes}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+Official oil statistics arrive late and are often missing. The JODI-Oil World Database, the main public source of
+monthly crude production by country \cite{JODI}, publishes figures two to three months after the fact (the files
+downloaded for this paper on 2 November 2026 end in August 2026), and several large
+producers stop reporting for years: in the data used here, Iran has no value after July 2018, the United Arab Emirates
+none after December 2018, Russia none after March 2023 and Iraq none after March 2024. The months in which figures
+would matter most are often the ones in which they are missing. In March 2026 crude output fell abruptly across the
+Gulf: Kuwait's reported production halved, Saudi Arabia's fell by a third, and estimates from the U.S. Energy
+Information Administration (EIA) put Iraq's fall at nearly two thirds \cite{EIA}. Of the Gulf producers, only Kuwait
+and Saudi Arabia reported 2026 figures to JODI.
+
+Satellites offer an independent view. Crude oil comes out of the ground with dissolved gas; where that gas cannot be
+used, reinjected or sold, it is burned in flares, and flares are among the hottest and most persistent features on
+the night-time Earth. The VIIRS instrument on the Suomi-NPP and NOAA-20 satellites detects them every night
+\cite{Elvidge2013,Schroeder2014}, and NASA's Fire Information for Resource Management System (FIRMS) distributes the
+detections within hours \cite{FIRMS}. If flaring rose and fell with production, flare heat would be a free, timely
+and politically neutral indicator of oil output, available exactly where official figures are not.
+
+This paper tests that idea. The question, as approved in the project proposal, is: \emph{does satellite-observed
+night-time heat from gas flares predict a country's monthly crude oil output, and did it reveal the 2026 Gulf
+shut-ins?} The answer is mostly no. For 15 major producers over 2012--2026, no model, linear or not, beats the naive
+forecast that output stays at its last reported value. Heat tracks output only in some countries that flare a large
+share of their associated gas, such as Iraq and Nigeria, and in none of those that capture most of it. Accordingly,
+Iraq's 2026 shut-in appears in the satellite data as the largest one-month fall in heat in its record, while the
+Kuwaiti and Saudi falls of March 2026 were not visible in heat in the month they happened.
+
+The paper builds a monthly heat panel from 11 million night-time detections by two satellites, kept as separate
+series, with a data-based rule for which nights each satellite observed, so that a dark night counts as zero rather
+than as missing. It frames the question so that ``within a country, does more heat mean more oil?'' and ``does heat
+beat the naive forecast?'' become one test, and it uses three methods with one job each: a regression with country
+fixed effects gives the answer, a random forest and a neural network check whether the answer depends on assuming
+straight lines, and a Gaussian process gives the uncertainty needed to judge the 2026 events.
+Section~\ref{sec:question} states the question and reviews the literature; Sections~\ref{sec:method},
+\ref{sec:data} and \ref{sec:implementation} describe the methods, the data and the implementation;
+Section~\ref{sec:results} reports the results, including four robustness checks; Section~\ref{sec:conclusion}
+concludes.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{The research question and the relevant literature}
+\label{sec:question}
+
+\paragraph{The question in testable form} For country $c$ and month $t$, let $y_{ct}$ be crude oil production in
+thousand barrels per day as reported to JODI, and let $s$ be the last earlier month with a reported value. The naive
+forecast says $\log y_{ct} = \log y_{cs}$: nothing has changed. The question is whether the change in flare heat
+between $s$ and $t$, observed by satellite, predicts the change $\dd y_{ct} = \log y_{ct} - \log y_{cs}$, within the
+country, better than the naive forecast does on months the model has never seen (2025--2026). Taking changes within a
+country removes the large and stable differences between countries (Iraq's flares give off about 36 times more heat
+per barrel than Saudi Arabia's), so a positive answer would mean that a country's flares become hotter when its
+output rises. The second question is narrower: in March and April 2026, was reported output in Kuwait and Saudi Arabia outside the range
+that heat implied, and did heat itself move unusually? A negative result is a legitimate answer to both.
+
+\paragraph{Measuring flaring from space} From the low-light imagery of the Defense Meteorological Satellite Program,
+Elvidge et al.\ estimated global flaring at 140--170 billion cubic metres a year over 1994--2008, or about 6--8 cubic
+metres of gas per barrel of crude \cite{Elvidge2009}. The VIIRS Nightfire algorithm sharpened the measurement by
+detecting sub-pixel combustion at night in the short-wave infrared \cite{Elvidge2013}; the Earth Observation Group
+(EOG) uses it to publish annual catalogues of flare sites and flared volumes \cite{Elvidge2016,EOG}, recently extended
+to a multi-year site catalogue for 2012--2025 \cite{Zhizhin2026}. Satellite and official figures can disagree: for
+Russia, Nightfire shows flaring rising in 2020 while the energy ministry reported a fall \cite{Zhizhin2021}. This
+paper takes flare locations from the EOG catalogues but heat from the VIIRS 375\,m active-fire product distributed by
+FIRMS \cite{Schroeder2014,FIRMS}, which records the fire radiative power (FRP, in megawatts) of every hot pixel, is
+free and global, and arrives within hours --- what a monitoring indicator needs.
+
+\paragraph{Satellite data for economic measurement} Night-time lights have become a standard proxy for economic
+activity where national accounts are weak: Henderson, Storeygard and Weil show that combining lights with official
+growth figures improves growth estimates for countries with poor statistics \cite{Henderson2012}, and Donaldson and
+Storeygard review the wider use of satellite data in economics \cite{Donaldson2016}. Flares are a natural extension
+for the oil sector. Do et al.\ used Nightfire observations of flares, calibrated on pre-war field data, to estimate
+the oil production of the Islamic State in Syria and Iraq, where no official figures existed \cite{Do2018}. The link
+between flaring and production is not mechanical, however: flaring also responds to gas-handling capacity and
+regulation, as the effect of North Dakota's flaring rule on the state's producers shows \cite{Lade2020}. What is
+missing is a systematic test, across major producers and at monthly frequency, of whether flare heat predicts official
+output out of sample against a naive benchmark. This paper provides one.
+
+\paragraph{Methods} The comparison of forecasts follows the logic of Diebold and Mariano \cite{Diebold1995}, adapted
+to a panel. With only 15 countries, inference that clusters by country rests on few clusters, which makes ordinary
+cluster-robust tests too ready to reject \cite{Cameron2008}; the paper therefore uses $t$ critical values with
+$G-1$ degrees of freedom and reads borderline $p$-values with caution. The non-linear check uses random forests
+\cite{Breiman2001} and a multilayer perceptron, the uncertainty analysis uses Gaussian-process regression
+\cite{Rasmussen2006}, and probabilistic forecasts are compared with the logarithmic score, a strictly proper scoring
+rule \cite{Gneiting2007}.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{The methodology applied}
+\label{sec:method}
+
+\subsection{Target, benchmark and heat signals}
+
+The target is the change in log output since the last reported month, $\dd y_{ct} = \log y_{ct} - \log y_{cs}$,
+allowed to span at most three months (99.5\% of the changes span one). The naive forecast is $\widehat{\dd y}_{ct} =
+0$. Because every forecast starts from the last reported level, an error of $e$ log points in the change is an error of
+about $100e$\% in the predicted level, so errors are reported in percent.
+
+The heat inputs are the four signals named in the proposal, computed per country, month and satellite from night
+detections at the country's oil-field flare sites on observed nights (Section~\ref{sec:data}). With $N$ the number of
+observed nights, $F$ the summed fire radiative power (MW), $D$ the number of detections, $S$ the number of distinct
+sites detected and $W$ the number of observed nights with at least one detection,
+\begin{equation}
+x^{(1)} = \log\!\left(1 + F/N\right),\quad x^{(2)} = \log\!\left(1 + D/N\right),\quad
+x^{(3)} = \log(1 + S),\quad x^{(4)} = W/N .
+\end{equation}
+The first is the main signal: the heat of an average observed night. The logarithm turns changes into proportional
+changes, and the $+1$ keeps a month with no detected heat defined. A month enters only with at least ten observed
+nights.
+
+Heat has a strong calendar cycle that crude output does not share (Figure~\ref{fig:season}): Nigeria's flares look
+almost five times hotter in January than in August, and Kazakhstan's almost five times hotter in September than in
+December, because cloud, snow and the length of the night change what the satellite sees. Left in, these swings would
+bury any link with output. Each country's average calendar pattern is therefore removed from each signal, estimated on the training
+years only: $\tilde x_{ct} = x_{ct} - (\bar x_{c,m(t)} - \bar x_c)$, where $\bar x_{c,m}$ is the country's mean for
+calendar month $m$ and $\bar x_c$ its overall mean. The model inputs are the changes $\dd\tilde x_{ct}$ over the same
+months as $\dd y_{ct}$. Section~\ref{sec:robust} shows the results without this step.
+
+\subsection{Three methods, each with one job}
+
+\paragraph{1. Regression with country fixed effects: the main answer} The simplest model that answers the question is
+linear:
+\begin{equation}
+\dd y_{ct} = \alpha_c + \boldsymbol\beta^\top \dd\tilde{\mathbf x}_{ct} + \varepsilon_{ct}.
+\label{eq:main}
+\end{equation}
+In changes, the country fixed effect $\alpha_c$ is the country's average monthly growth (its drift), and
+$\boldsymbol\beta$ measures how output changes when heat changes within a country. To separate the contribution of
+heat from that of drift, four models form a $2\times 2$ design: the naive forecast, heat only ($\alpha_c = 0$), drift
+only ($\boldsymbol\beta = 0$), and drift plus heat, equation \eqref{eq:main}. Standard errors are clustered by country.
+The diagnostics check the assumptions behind the inference: residual plots, autocorrelation, heteroskedasticity,
+influential observations, and separate slopes for each country, because the link between flaring and output differs
+across producers. A descriptive regression of $\log y_{ct}$ on the signals in levels with country fixed effects is
+also reported; it is not used for inference, because both series trend.
+
+\paragraph{2. Random forest and neural network: is the answer an artefact of straight lines?} The regression assumes
+that one slope holds for every size of heat change and, in its pooled form, for every country. If only large changes
+carry information (an outage that switches the flares off) or the link has thresholds or country-specific shapes, a
+straight line would miss it. A random forest \cite{Breiman2001} and a small neural network (scikit-learn's
+\texttt{MLPRegressor} \cite{Pedregosa2011}) receive exactly the regression's inputs: the four heat changes and country
+indicators. Their settings are chosen by validation in time order inside the training years (fit on years before $v$,
+predict year $v$, for $v = 2018,\dots,2024$), from small grids: tree depth 2, 4 or 8 and at least 10 or 50 months per
+leaf for the forest; one or two hidden layers (8, 32, or 32 and 16 units) and an L2 penalty of 0.001, 0.1 or 10 for the
+network, with standardised inputs and target and early stopping. Permutation importance and partial dependence show
+what the forest uses.
+
+\paragraph{3. Gaussian process: uncertainty, and the 2026 question} Point forecasts cannot say whether a reported fall
+was surprising given the heat. A Gaussian process (GP) gives every forecast a predictive distribution
+\cite{Rasmussen2006}. One GP is fitted per country, because the noise in output changes differs more than tenfold
+between countries. The target is $100\,\dd y_{ct}$, the inputs are the four heat changes standardised per country, and
+the kernel is
+\begin{equation}
+k(\mathbf z,\mathbf z') = \sigma_f^2 \exp\!\Big(-\tfrac12 \sum_{j=1}^{4} (z_j - z'_j)^2/\ell_j^2\Big) +
+\sigma_n^2\,\mathbb 1[\mathbf z = \mathbf z'] .
+\end{equation}
+The radial-basis part is a smooth, possibly non-linear function of heat, with one length scale per signal; the
+white-noise part is the variation heat does not explain. The prior mean is zero, so before seeing heat the GP predicts
+exactly the naive forecast. The hyperparameters are set by maximising the marginal likelihood on the training years,
+with one setting fixed beforehand: the smallest length scale allowed, chosen among 0.1, 1 and 2 standard deviations
+by the same time-ordered validation, scored by the mean log predictive density $\log \mathcal N(\dd y \mid \hat\mu,
+\hat\sigma^2)$ \cite{Gneiting2007}. For the 2026 events the GP answers the first part of the second question (was
+reported output inside the 95\% interval?), and a $z$-score of each month's change in heat against the country's own
+training months answers the second (did heat move unusually?).
+
+\subsection{Evaluation}
+
+All models are fitted on 2012--2024. The months of 2025 and 2026 are the test set, used once, for the final
+comparison. Forecasts are compared by mean absolute error (MAE) and root mean squared error (RMSE) of the predicted
+change, in percent. Whether a model beats the naive forecast by more than chance is tested on the loss difference
+$d_{ct} = \dd y_{ct}^2 - (\dd y_{ct} - \widehat{\dd y}_{ct})^2$ (squared percentage points), whose mean is tested
+against zero with standard errors clustered by country: a panel version of the Diebold--Mariano comparison
+\cite{Diebold1995}. Positive values favour the model.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{The data set: its source, and how it was cleaned}
+\label{sec:data}
+
+\subsection{Sources}
+
+Five sources are combined, and nothing is filled in from one source to another. Flare-site locations come from EOG's
+annual VIIRS flare catalogues for 2012--2024 \cite{EOG}. Night-time heat comes from FIRMS: VIIRS 375\,m active-fire
+detections from Suomi-NPP (standard processing from 20 January 2012 to 31 July 2026, then near-real-time data until the
+satellite stopped delivering data on 2 November 2026) and, as a separate series, from NOAA-20 (from 1 April 2018)
+\cite{FIRMS,Schroeder2014}. Official crude production in thousand barrels per day (kb/d) comes from JODI \cite{JODI};
+EIA's monthly estimates of crude oil including lease condensate serve as a second production source, and EIA's
+official production by U.S. state and federal offshore area as a sub-national check \cite{EIA}. U.S. Census state
+boundaries place U.S. flare sites in EIA's production areas \cite{Census}. FIRMS data are open (CC0) and EIA production
+data are public domain; JODI reserves its rights and EOG states no licence, so the repository contains the code that
+downloads those data, not the data themselves.
+
+\subsection{Flare sites}
+
+EOG publishes one catalogue per year, and the same flare's position jitters slightly from year to year. Points from
+different years less than 0.5\,km apart are linked into one site, one-to-one and year by year, so two flares seen in
+the same year are never merged; the threshold comes from the data (within a year fewer than 1.6\% of sites have a
+neighbour closer than 0.5\,km, while most year-to-year matches lie within 0.2\,km). The 145,680 site-year points
+become 41,333 sites worldwide, 28,476 of them in the 15 study countries. The heat signals use only the 26,587
+\emph{oil-upstream} sites: oil fields and upstream sites that EOG does not split into oil and gas, but not gas fields,
+refineries, gas plants or LNG terminals, which do not track crude output. Sites in the Saudi--Kuwaiti Neutral Zone are
+kept apart from both countries, because no source says how its output is divided.
+
+\subsection{Heat detections}
+
+The FIRMS country query was unavailable, so detections were requested over six bounding boxes that contain every
+oil-field flare site of the study countries with at least 4.4\,km to spare: 9,706 requests of at most five days, 1.6\,GB
+and about seven hours of download within the service's rate limit. The raw files hold 59.4 million Suomi-NPP rows
+and 33.1 million NOAA-20 rows. Only night-time rows are kept, and each is matched to the nearest flare site in the \emph{global} catalogue by great-circle
+distance, so that a detection next to a Qatari flare is not credited to Saudi Arabia; it is kept if that site is
+within 2\,km and belongs to a study country. Rows seen through two overlapping boxes are kept once (for Iraq, which
+was downloaded through both, the two copies agree exactly: 1,331,389 detections each). This leaves 8.35 million
+Suomi-NPP and 4.92 million NOAA-20 detections. Each detection is dated by its local-solar night (from local noon to
+the next noon, labelled by the morning date), because one night's overpasses can straddle UTC midnight.
+
+\subsection{Which nights were observed}
+
+A night with no detection at a country's flares is either a real zero, with the flares out, or a night the satellite
+did not see. FIRMS publishes a list of days with missing data, but it proved unreliable: it lists all of May 2026 as
+missing although the service returned complete data, and it misses partial gaps such as 5--7 July and 11 November
+2025, when data are missing over the Gulf but not elsewhere. Observation is therefore decided from the data, per
+country and satellite. Each country gets an \emph{observation area}: every one-degree cell holding one of its
+oil-upstream sites, plus the eight neighbouring cells. A night is observed when the satellite's main pass of that
+night left at least one night-time detection of any kind in the area. The area is deliberately wider than the
+country's own flares: if only those counted, a night on which they really went dark would be recorded as unobserved
+instead of as zero, hiding exactly the events this project is about. The main pass is the UTC day holding most of a
+night's rows, found from the data for each country (the previous UTC day for the eight producers east of about
+22.5\textdegree E, the same day for the other five); for Angola and Libya, where the overpass falls on either side of
+UTC midnight, either day counts.
+
+Against an earlier test that used one large box around Kuwait and Saudi Arabia, the observed nights agree on all 577
+nights from January 2025 to July 2026 for Saudi Arabia and on 570 of 577 for Kuwait; on each differing night Kuwait's
+area had no detection at all while the large box had very few, i.e.\ cloud covered the area. Overall, 98--99\% of
+nights are observed for most countries and both satellites, against 97\% for Kazakhstan, 92--94\% for Nigeria and
+88--89\% for Angola, where cloud seasons cover the whole area. Detections on unobserved nights are dropped, so the
+heat of an average observed night uses the same nights in its numerator and denominator; a month with no observed
+night is missing, never zero.
+
+\subsection{Output data}
+
+JODI's crude-production series gives 2,048 country-months with a value in kb/d between January 2012 and August 2026.
+Gaps are long for several countries (Table~\ref{tab:sample}): Libya reports nothing from April 2014 to May 2026, Oman
+nothing after February 2016. Gaps are not filled. EIA's estimates cover all 15 countries without gaps to June 2026
+(2,610 country-months); they are kept in their own column and never used to fill JODI. Where both exist, monthly
+changes agree closely for Kuwait, Saudi Arabia, Mexico and the United States (correlations 0.91--0.99) but not for
+Iran, Angola, the UAE (whose JODI figures cover Abu Dhabi only) or Nigeria (0.13--0.50), and levels differ by about a
+fifth for Algeria and Kazakhstan, probably because condensate is counted differently. After the rules above, the modelling sample contains 2,030 changes: 1,870 in 2012--2024 for training and
+160 in 2025--2026 for testing, from the nine countries that still report to JODI.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig1_sites_boxes.pdf}
+\caption{Where the heat comes from. Blue: the 26,587 oil-upstream flare sites of the 15 study countries (EOG,
+2012--2024); grey: all other flare sites, used only to match each detection to its nearest flare; rectangles: the six
+FIRMS download boxes. Note how unevenly the sites are spread: the United States alone has 16,034, Kuwait 139.}
+\label{fig:sites}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig2_seasonal_profile.pdf}
+\caption{Flare heat has a calendar cycle that crude output does not. Each cell is a country's average fire radiative
+power per observed night in that calendar month, as \% of its average month (Suomi-NPP, 2012--2025). Look at
+Nigeria's winter peak, Kazakhstan's summer peak and the United States' winter low: these swings come from what the
+satellite can see, so the models remove each country's average pattern.}
+\label{fig:season}
+\end{figure}
+
+\input{tables/tab_sample}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{The implementation}
+\label{sec:implementation}
+
+The work is a Python pipeline in a public repository, with one file per stage, each starting from what the previous
+stage saved. Scripts \texttt{01}--\texttt{06} download and prepare the sources: flare sites, FIRMS detections, JODI,
+EIA, and the placement of U.S. sites in states with the Census polygons; every download is recorded with its SHA-256
+hash, so a later run can tell whether a provider has revised a file. Script \texttt{03} reads the 146 raw FIRMS files
+one at a time (the largest holds 2.5 million rows; the machine used had 7.4\,GB of memory), matches detections to
+flare sites with a KD-tree on unit vectors, builds the observation table and writes the detections per satellite and
+year in files of 10--14\,MB. Script \texttt{07} builds the monthly panels from these processed files alone, and stops
+if any detection lies more than 2\,km from its flare site, which would mean that a re-downloaded site list no longer
+matches the detections; \texttt{08} writes a data report. Notebooks \texttt{09}--\texttt{12} run the regression, the
+forest and network, the Gaussian processes and the robustness checks, and \texttt{13} draws every figure and table in
+this paper. Code used in several places --- the heat signals, the seasonal adjustment, the error measures, the
+forecast tests --- lives in one module, \texttt{helpers.py}. The analysis uses pandas, NumPy, SciPy, statsmodels
+\cite{Seabold2010} and scikit-learn \cite{Pedregosa2011}; seeds are fixed and paths relative. Because the
+FIRMS-derived files are in the repository, everything after the seven-hour FIRMS download reruns in about a quarter
+of an hour on a laptop, the longest notebook taking three minutes.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{What the data look like}
+
+Monthly output changes are small: the median absolute change in the training years is 1.1\%, with a standard deviation
+of 6.0\% that comes from a few very large months. Monthly heat changes are large: the median absolute change in log
+FRP per night is 0.18, about 19\%, even after the seasonal adjustment. Figure~\ref{fig:countries} shows the levels for
+four producers. In Iraq, heat and output rise together in 2014--2016; in Saudi Arabia and the United States, heat
+swings widely around a stable or slowly rising output; Nigeria's long decline appears in both series, but under heat
+swings of a factor of four within the year.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig3_heat_output_countries.pdf}
+\caption{Heat and output over time, indexed to their 2012--2013 averages (log scale; heat as a three-month moving
+average of fire radiative power per observed night, Suomi-NPP; output from JODI; shaded: the 2025--2026 test months).
+In Iraq the two move together over years; in Saudi Arabia and the United States heat swings widely while output barely
+moves.}
+\label{fig:countries}
+\end{figure}
+
+\subsection{The main answer: no pooled link between heat and output}
+
+Table~\ref{tab:regression} reports the regressions on the training years. In changes, none of the four heat slopes is
+distinguishable from zero, and jointly they are not either ($p = 0.37$); adding heat to country drift raises the
+$R^2$ from 0.016 to 0.026. With the change in log FRP per night alone, the slope is 0.004 ($p = 0.66$): a 10\% rise in
+heat goes with an output change of 0.04\%. The descriptive regression in levels finds a coefficient different from
+zero only for the share of nights with a detection (negative, $p = 0.047$); since levels share trends, it is not
+interpreted.
+
+\input{tables/tab_regression}
+
+The diagnostics explain why inference must be careful. The residuals have extremely heavy tails (kurtosis 55):
+most months are calm, while a few --- the collapse of Libyan output in 2013, Venezuela's fall of March 2019, the
+Saudi and Kuwaiti swings of April and May 2020 --- are huge. The residual variance does not depend on the heat changes
+(Breusch--Pagan $p = 0.41$) but differs between countries from about 2\% a month (Mexico, Russia, the United States) to
+31\% (Libya); clustered standard errors allow for this. Residuals are negatively autocorrelated within countries
+(lag-one coefficient $-0.15$, s.e.\ 0.04), as expected when shocks are partly reversed the next month. Dropping the 77
+most influential months (Cook's distance above $4/n$, mostly Libyan) leaves the FRP slope near zero ($-0.007$) and
+makes the detections slope barely significant (0.019, $p = 0.04$), so the null result does not hinge on outliers.
+
+Per-country slopes show what the pooled slope averages away (Figure~\ref{fig:slopes}a). Heat rises and falls with
+output in Iraq (slope 0.100, 95\% interval 0.050 to 0.150), Nigeria (0.051) and Oman (0.047), and probably in Libya
+(0.59, but on only 26 months and with an interval from $-0.01$ to 1.20). In Saudi Arabia, Kuwait, the UAE, the United
+States, Angola and Kazakhstan the slopes are slightly negative and indistinguishable from zero. A simple measure of how
+much a country flares relative to what it produces --- median FRP per observed night over median output, in MW per
+kb/d --- orders these cases (Figure~\ref{fig:slopes}b): the six countries that flare least per barrel all have slopes
+at or below zero, while among the high-flaring countries heat tracks output in Iraq, Nigeria, Oman and Libya but not
+in Iran or Venezuela (rank correlation 0.48, $p = 0.07$). Flaring a large share of the associated gas appears necessary
+for heat to follow output, but not sufficient.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig4_country_slopes.pdf}
+\caption{(a) Per-country slope of the monthly change in log output on the change in log FRP per night, training years,
+with 95\% intervals (Libya, 26 months, is off scale: 0.59, interval $-0.01$ to 1.20). (b) The same slopes against
+flaring intensity (MW of heat per thousand barrels a day, log scale). Look at the lower left: every low-flaring producer
+has a slope at or below zero.}
+\label{fig:slopes}
+\end{figure}
+
+\subsection{Out of sample: no model beats the naive forecast}
+
+Table~\ref{tab:forecasts} and Figure~\ref{fig:errors} compare the forecasts on the 160 test months. The naive forecast
+has an MAE of 5.02\%. Heat on its own does almost exactly as well (5.05\%) and slightly lowers the squared error, but
+not by more than chance ($p = 0.11$); adding country drift makes the forecasts worse, because training-period averages
+--- Libya's volatile 2012--2014, Venezuela's decline --- do not continue. Without the seven months of 2026 in which
+Kuwait or Saudi Arabia lost or regained more than 10\% of output, all errors fall by about half (naive MAE 2.90\%) and
+the ranking is the same.
+
+\input{tables/tab_forecasts}
+
+\subsection{Allowing for bends does not help}
+
+The random forest and the network do not change the answer. In validation over 2018--2024, the naive forecast has the
+lowest error of all candidates (MAE 2.92\%, against 3.01\% for the best forest and the best network and 3.07\% for the
+regression), and it has the lowest validation RMSE, or ties for it, in five of the seven years. The settings chosen are
+the most constrained in each grid --- trees of depth two with at least 50 months per leaf, and the network with the
+strongest penalty --- which pull the predictions towards zero. On the test months the forest's MAE is 5.14\% and the network's
+5.19\% (Table~\ref{tab:forecasts}). Shuffling any input raises the forest's validation error by less than 0.01
+percentage points. The one shape the forest learns is a step: months in which detections fall by more than about a
+quarter are predicted about 1--1.5\% lower. Of the 136 training months with such falls, the median output change is
+$-0.2$\%; the step rests on three Libyan months of 2013 with output falls of 34--58\%, which is why it does not carry
+over to later years.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig5_forecast_errors.pdf}
+\caption{Mean absolute error of the predicted monthly change in output, (a) in time-ordered validation inside the
+training years and (b) on the 2025--2026 test months. In both, the naive forecast (grey) is as good as or better than
+every model that uses heat.}
+\label{fig:errors}
+\end{figure}
+
+\subsection{Honest intervals, but no narrower than the naive ones}
+
+Left unconstrained, the Gaussian process memorises its training months: for Kuwait it fits a noise standard deviation
+of 0.03\% against an actual spread of 3.6\%. A smallest length scale of one standard deviation scores best in
+validation (Table~\ref{tab:gp}), though still below the naive interval $0 \pm 1.96\,s$, with $s$ the country's training
+standard deviation of output changes. The fitted GPs find no usable information in heat for seven of the thirteen
+countries (Kuwait, Iran, Angola, Kazakhstan, the UAE, the United States and Venezuela), where they reduce to the naive
+forecast with an interval. On the test months the 95\% intervals contain 97\% of the 2025 changes (naive: 96\%) and are
+barely narrower (18.2 against 18.6 percentage points); in 2026 both kinds of interval miss more than a fifth of the
+months.
+
+\input{tables/tab_gp}
+
+\subsection{The 2026 Gulf shut-ins}
+
+Neither the Kuwaiti nor the Saudi fall was visible in heat in the month it happened (Table~\ref{tab:event},
+Figure~\ref{fig:gulfgp}). In March 2026 Kuwait's output fell by 53\% and Saudi Arabia's by 36\%, far outside the
+heat-based intervals of about $\pm7$--9 points around a forecast of almost no change. Heat did fall in both countries
+that month, by 29\% after the calendar adjustment, but a fall of that size is ordinary for them ($z = -0.9$ and
+$-1.1$). The large heat moves came at other times: Kuwait's heat fell by 74\% in May, a month after output had reached
+its low, and rose six-fold in June as output recovered (it had also quintupled in February, with output unchanged);
+Saudi Arabia's almost tripled in April while output stayed 42\% below February. Added up from February to April,
+Kuwait's heat fell by 51\% (the usual seasonal change is about $-16$\%) while Saudi Arabia's rose by 47\% (usual: about
+$-22$\%). NOAA-20 sees the same directions in ten of these twelve months but larger March falls (59\% and 53\%): for
+producers that flare little, two satellites in the same orbit can differ by a factor of two on a month's change. The
+Suomi-NPP data gaps of this period (parts of 9--12 March, 28--30 April, 1--2 June and 10--16 July) are handled by the
+observation rule; every month keeps at least 24 observed nights in both countries.
+
+\input{tables/tab_event}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig6_gulf_2026_gp.pdf}
+\caption{Kuwait and Saudi Arabia, July 2025 to August 2026. Top: reported output (JODI) and the Gaussian process's
+one-step-ahead 95\% interval, each starting from the previous month's reported level. Bottom: fire radiative power per
+observed night from each satellite. Shaded: March--May 2026. Look at March: output drops out of the heat-based interval,
+while heat moves no more than in earlier months.}
+\label{fig:gulfgp}
+\end{figure}
+
+EIA's estimates bring in the Gulf producers that stopped reporting to JODI (Figure~\ref{fig:gulfeia}). Iraq's
+shut-in is plain in the heat data: from February to March 2026 its output fell by 64\% and its heat by 68\%, a change
+6.6 standard deviations below Iraq's usual month --- the country where the training data showed the clearest link
+between heat and output. In the UAE heat went the other way, rising by 17\% in March and to 23 times its February
+level in April while output fell by 36--47\%; Saudi Arabia's April rise is a smaller version of the same pattern. One
+possible reason is gas that could not be processed or exported being flared instead, but these data cannot show the
+cause. For context only, the Brent price rose from 71 to 117 US dollars per barrel between February and April 2026
+(Figure~\ref{fig:brent}); prices are not a model input.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig7_gulf_2026_eia.pdf}
+\caption{The 2026 Gulf shut-ins with EIA's output estimates, indexed to February 2026 (log scale; heat: Suomi-NPP fire
+radiative power per observed night). Iraq's heat falls with its output; Kuwait's falls a month late; Saudi Arabia's and
+above all the UAE's rise while output falls.}
+\label{fig:gulfeia}
+\end{figure}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.62\linewidth]{fig9_brent_context.pdf}
+\caption{Context only, not a model input: monthly average Brent spot price (EIA; copyright Thomson-Reuters). Shaded:
+March--May 2026.}
+\label{fig:brent}
+\end{figure}
+
+\subsection{Robustness}
+\label{sec:robust}
+
+Table~\ref{tab:robustness} reruns the regressions with each change of data. \emph{(a) EIA instead of JODI.} With EIA's
+gap-free estimates the test covers all 15 countries (270 months). The per-country slopes correlate 0.88 with those from
+JODI. The heat models lower the squared error relative to the naive forecast (gain $p \approx 0.08$) but not the
+absolute error (MAE 4.66\% against 4.42\%): they gain in the large Gulf months of Kuwait, Iraq and the UAE and lose in
+calm countries. \emph{(b) NOAA-20 instead of Suomi-NPP}, on the same country-months from April 2018: the two satellites'
+monthly heat changes correlate 0.80, the per-country slopes have the same sign in ten of eleven countries, and neither
+beats the naive forecast. On this shorter period the pooled FRP slope is even slightly negative ($-0.03$). Figure
+\ref{fig:checks} shows how closely the two satellites agree on levels, and how JODI and EIA agree on changes.
+\emph{(c) Without the seasonal adjustment} the pooled result is unchanged; the adjustment sharpens the positive
+country slopes (Iraq's rises from 0.059 to 0.100) without changing the conclusion. \emph{(d) Inside the United
+States}, with EIA's official production for 13 states and offshore areas, heat does not improve on the naive forecast
+either (MAE 2.575\% against 2.579\%); North Dakota, the large producing state with the most flare heat per barrel, is
+the only one with a clearly positive slope (0.020, $p = 0.004$) --- the cross-country pattern again.
+
+\input{tables/tab_robustness}
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{fig8_data_checks.pdf}
+\caption{(a) Fire radiative power per observed night from NOAA-20 against Suomi-NPP, country-months with at least ten
+observed nights for both (log scales; the line is equality). (b) Monthly change in output from EIA against JODI,
+where both report. The satellites agree closely; the two output sources agree on most changes, apart from a band of
+months in which EIA repeats its previous estimate.}
+\label{fig:checks}
+\end{figure}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+Satellite-observed flare heat does not predict a country's monthly crude oil output in general. Pooled across 15
+producers, the regression slopes are close to zero, a random forest and a neural network find nothing that survives
+validation, no model beats the naive forecast on 2025--2026, and the Gaussian-process intervals are no narrower than
+the naive ones. The link exists only in some countries that flare a large share of their associated gas, and that is
+where the 2026 shut-in showed: Iraq's heat fell by two thirds with its output, while Kuwait's and Saudi Arabia's March
+falls were invisible in that month's heat. These conclusions hold with a second output source, a second satellite,
+without the seasonal adjustment and within the United States.
+
+The result has a simple reading: flare heat measures gas that is \emph{not} used, so it follows output only where
+flaring is the default way of disposing of associated gas, and it responds as much to gas-handling capacity,
+regulation and emergencies as to crude production. For a monitoring system this means calibrating country by
+country, and treating a sharp change in heat as a signal to investigate rather than as a production figure.
+
+The study has limitations. The naive forecast uses the last reported month, while in real time JODI arrives two to
+three months late, so the benchmark here is harder to beat than a real nowcasting one would be. Cloud and night length
+make monthly heat noisy, and a monthly average discards the timing of events within the month. With 15 countries,
+clustered inference rests on few clusters. The flare catalogue ends in 2024, so newer flare sites are missed, and heat
+is not volume: converting radiative power to flared gas, as EOG does, might help. Natural next steps are
+country-specific models for the high-flaring producers, weekly rather than monthly heat, and NOAA-20 and NOAA-21,
+which continue after Suomi-NPP stopped on 2 November 2026.
+
+\paragraph{Acknowledgements} This work uses data and imagery from NASA's Fire Information for Resource Management
+System (FIRMS) (\url{https://earthdata.nasa.gov/firms}), part of NASA's Earth Science Data and Information System
+(ESDIS); flare-site data from the Earth Observation Group, Payne Institute for Public Policy, Colorado School of
+Mines; the JODI-Oil World Database; and data from the U.S. Energy Information Administration.
+
+% ---------------------------------------------------------------------------------------------------------
+\appendix
+\section{Declaration of tools used}
+
+% TO DO (author): declaration of generative AI tools, as Requirements 5 and 6 ask.
+\fbox{\parbox{0.95\linewidth}{\textbf{To be completed before submission:} declaration of the generative AI tools and
+code assistants used, and what each was used for (Requirements 5.2 and 6.6).}}
+
+\medskip
+Software: Python 3.13 with NumPy, pandas, SciPy, statsmodels \cite{Seabold2010}, scikit-learn \cite{Pedregosa2011},
+matplotlib, requests, python-dotenv and openpyxl, used as published libraries. No code from other projects or
+repositories was reused.
+
+\bibliographystyle{siamplain}
+\bibliography{references}
+
+\end{document}
