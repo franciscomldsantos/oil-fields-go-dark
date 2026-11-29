@@ -8,7 +8,7 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from helpers import COUNTRIES, DOCS, PROCESSED, RAW, SENSOR_NAMES, SENSORS
+from helpers import COUNTRIES, DOCS, LAST_MONTH, PROCESSED, RAW, SENSOR_NAMES, SENSORS
 
 FIRMS_DIR = RAW / "firms"
 BIG_BOXES = ["MENA", "RUS_KAZ", "AMERICAS", "GULF_GUINEA"]  # always contain persistent flares at night
@@ -370,7 +370,7 @@ def main():
     m = pd.read_csv(PROCESSED / "flares_monthly.csv")
     sites = pd.read_csv(PROCESSED / "flare_sites.csv")
     jodi = pd.read_csv(PROCESSED / "jodi_crude_production.csv", keep_default_na=False, na_values=[""])
-    jk = jodi[jodi["unit"] == "KBD"]
+    jk = jodi[(jodi["unit"] == "KBD") & (jodi["month"] <= LAST_MONTH["jodi"])]     # the months used in the paper
     obs = pd.read_csv(PROCESSED / "firms_observed_nights.csv")
     rules = pd.read_csv(PROCESSED / "firms_main_pass.csv")
     daily = pd.read_csv(PROCESSED / "firms_box_daily_counts.csv")

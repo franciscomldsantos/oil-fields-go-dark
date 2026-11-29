@@ -69,7 +69,7 @@ def read_points():
     for label, fname in EOG_FILES.items():
         xl = pd.ExcelFile(EOG_DIR / fname)
         for sheet in _site_sheets(xl):
-            df = _norm_cols(xl.parse(sheet))
+            df = _norm_cols(pd.read_excel(xl, sheet_name=sheet))
             # 18 rows in 2018-2019 have no country/ISO; they stay missing (not guessed)
             base = pd.DataFrame({
                 "eog_country": df["country"].str.strip(),

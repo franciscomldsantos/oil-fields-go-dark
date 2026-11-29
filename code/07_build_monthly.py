@@ -24,11 +24,14 @@ EIA's official state statistics). Oil prices stay in their own files.
 
 US areas use the United States' observed nights: the main pass falls on the same UTC
 day everywhere in the US, and data gaps cover whole UTC days.
+
+Production data are kept up to the last month of the files used for the paper
+(helpers.LAST_MONTH), so a later download, which brings newer months, gives the same panel.
 """
 import numpy as np
 import pandas as pd
 
-from helpers import (COUNTRIES, FIRMS_PROCESSED, FLARE_RADIUS_KM, PROCESSED, SENSORS, chord_to_km,
+from helpers import (COUNTRIES, FIRMS_PROCESSED, FLARE_RADIUS_KM, LAST_MONTH, PROCESSED, SENSORS, chord_to_km,
                      sensor_of, to_unit_xyz)
 
 HEAT = ["nights_observed", "frp_sum_mw", "detections", "active_sites", "nights_with_detection",
@@ -127,10 +130,12 @@ def main():
     nights_obs = obs[obs["observed"]].groupby(["sensor", "country", "month"]).size()
     out = panel(site_month, unit_nights, nights_obs, "country", sorted(COUNTRIES), months)
     jodi = pd.read_csv(PROCESSED / "jodi_crude_production.csv", keep_default_na=False, na_values=[""])
-    jodi = jodi[jodi["unit"] == "KBD"][["country", "month", "value", "assessment_code"]]
-    jodi = jodi.rename(columns={"value": "jodi_crude_kbd", "assessment_code": "jodi_assessment_code"})
+    jodi = jodi[(jodi["unit"] == "KBD") & (jodi["month"] <= LAST_MONTH["jodi"])]
+    jodi = jodi[["country", "month", "value", "assessment_code"]].rename(
+        columns={"value": "jodi_crude_kbd", "assessment_code": "jodi_assessment_code"})
     jodi.loc[jodi["jodi_crude_kbd"].isna(), "jodi_assessment_code"] = pd.NA
-    eia = pd.read_csv(PROCESSED / "eia_intl_crude_production.csv")[["country", "month", "eia_crude_production_kbd"]]
+    eia = pd.read_csv(PROCESSED / "eia_intl_crude_production.csv")
+    eia = eia[eia["month"] <= LAST_MONTH["eia_intl"]][["country", "month", "eia_crude_production_kbd"]]
     eia = eia.rename(columns={"eia_crude_production_kbd": "eia_crude_kbd"})
     out = out.merge(jodi, on=["country", "month"], how="left").merge(eia, on=["country", "month"], how="left")
     out["jodi_assessment_code"] = out["jodi_assessment_code"].astype("Int64")
@@ -142,7 +147,7 @@ def main():
 
     # --- US production-area panel ------------------------------------------------------
     us_eia = pd.read_csv(PROCESSED / "eia_us_area_crude_production.csv")
-    us_eia = us_eia[us_eia["area_type"].isin(["state", "federal_offshore"])]
+    us_eia = us_eia[us_eia["area_type"].isin(["state", "federal_offshore"]) & (us_eia["month"] <= LAST_MONTH["eia_us"])]
     us_oil = sites[sites["oil_upstream"] & sites["country"].eq("United States")]
     areas = sorted(set(us_oil["us_area"].dropna()) & set(us_eia["area"]))
     us_nights = obs[obs["observed"] & obs["country"].eq("United States")]

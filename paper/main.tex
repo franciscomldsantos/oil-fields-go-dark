@@ -2,9 +2,11 @@
 % Written for the SIAM article class. Compile in the Overleaf "Template for SIAM Journals":
 % upload this file, references.bib, the folder tables/ and the PDF figures from ../figures/
 % (into a folder figures/), set main.tex as the main document and compile with pdfLaTeX.
-% If the template's class file has a different name than siamart220329.cls, change line 7.
+% If the template's class file has a different name than siamart220329.cls, change the \documentclass line;
+% with an older class (siamart190516 or before), rename the MSCcodes environment to AMS.
 \documentclass[onefignum,onetabnum]{siamart220329}
 
+\usepackage{url}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
@@ -38,9 +40,8 @@ small neural network check whether the answer depends on assuming straight lines
 uncertainty needed to judge the 2026 events. The answer is mostly negative. Pooled across countries, heat changes do
 not predict output changes, and no model beats the naive forecast on the 2025--2026 test months (mean absolute errors
 of 5.0--5.2\%, against 5.0\% for the naive forecast). Heat tracks output only in some countries that flare a large
-share of their gas, such as Iraq and
-Nigeria. Iraq's 2026 shut-in was plainly visible in heat; Kuwait's and Saudi Arabia's were not, in the month they
-happened. The conclusions hold with EIA estimates instead of JODI, with NOAA-20 instead of Suomi-NPP, and within the
+share of their gas, such as Iraq and Nigeria. Iraq's 2026 shut-in was plainly visible in heat; Kuwait's and Saudi
+Arabia's were not, in the month they happened. The conclusions hold with EIA estimates instead of JODI, with NOAA-20 instead of Suomi-NPP, and within the
 United States.
 \end{abstract}
 
@@ -102,8 +103,8 @@ between $s$ and $t$, observed by satellite, predicts the change $\dd y_{ct} = \l
 country, better than the naive forecast does on months the model has never seen (2025--2026). Taking changes within a
 country removes the large and stable differences between countries (Iraq's flares give off about 36 times more heat
 per barrel than Saudi Arabia's), so a positive answer would mean that a country's flares become hotter when its
-output rises. The second question is narrower: in March and April 2026, was reported output in Kuwait and Saudi Arabia outside the range
-that heat implied, and did heat itself move unusually? A negative result is a legitimate answer to both.
+output rises. The second question is narrower: in March and April 2026, was reported output in Kuwait and Saudi
+Arabia outside the range that heat implied, and did heat itself move unusually? A negative result is a legitimate answer to both.
 
 \paragraph{Measuring flaring from space} From the low-light imagery of the Defense Meteorological Satellite Program,
 Elvidge et al.\ estimated global flaring at 140--170 billion cubic metres a year over 1994--2008, or about 6--8 cubic
@@ -254,8 +255,8 @@ kept apart from both countries, because no source says how its output is divided
 The FIRMS country query was unavailable, so detections were requested over six bounding boxes that contain every
 oil-field flare site of the study countries with at least 4.4\,km to spare: 9,706 requests of at most five days, 1.6\,GB
 and about seven hours of download within the service's rate limit. The raw files hold 59.4 million Suomi-NPP rows
-and 33.1 million NOAA-20 rows. Only night-time rows are kept, and each is matched to the nearest flare site in the \emph{global} catalogue by great-circle
-distance, so that a detection next to a Qatari flare is not credited to Saudi Arabia; it is kept if that site is
+and 33.1 million NOAA-20 rows. Only night-time rows are kept, and each is matched to the nearest flare site in the
+\emph{global} catalogue by great-circle distance, so that a detection next to a Qatari flare is not credited to Saudi Arabia; it is kept if that site is
 within 2\,km and belongs to a study country. Rows seen through two overlapping boxes are kept once (for Iraq, which
 was downloaded through both, the two copies agree exactly: 1,331,389 detections each). This leaves 8.35 million
 Suomi-NPP and 4.92 million NOAA-20 detections. Each detection is dated by its local-solar night (from local noon to
@@ -280,7 +281,8 @@ Against an earlier test that used one large box around Kuwait and Saudi Arabia, 
 nights from January 2025 to July 2026 for Saudi Arabia and on 570 of 577 for Kuwait; on each differing night Kuwait's
 area had no detection at all while the large box had very few, i.e.\ cloud covered the area. Overall, 98--99\% of
 nights are observed for most countries and both satellites, against 97\% for Kazakhstan, 92--94\% for Nigeria and
-88--89\% for Angola, where cloud seasons cover the whole area. Detections on unobserved nights are dropped, so the
+88--89\% for Angola, most likely because seasonal cloud covers the whole area. Detections on unobserved nights are
+dropped, so the
 heat of an average observed night uses the same nights in its numerator and denominator; a month with no observed
 night is missing, never zero.
 
@@ -292,8 +294,9 @@ nothing after February 2016. Gaps are not filled. EIA's estimates cover all 15 c
 (2,610 country-months); they are kept in their own column and never used to fill JODI. Where both exist, monthly
 changes agree closely for Kuwait, Saudi Arabia, Mexico and the United States (correlations 0.91--0.99) but not for
 Iran, Angola, the UAE (whose JODI figures cover Abu Dhabi only) or Nigeria (0.13--0.50), and levels differ by about a
-fifth for Algeria and Kazakhstan, probably because condensate is counted differently. After the rules above, the modelling sample contains 2,030 changes: 1,870 in 2012--2024 for training and
-160 in 2025--2026 for testing, from the nine countries that still report to JODI.
+fifth for Algeria and Kazakhstan, probably because condensate is counted differently. After the rules above, the
+modelling sample contains 2,030 changes: 1,870 in 2012--2024 for training and 160 in 2025--2026 for testing, from the
+nine countries that still report to JODI.
 
 \begin{figure}[tbp]
 \centering
@@ -309,8 +312,8 @@ FIRMS download boxes. Note how unevenly the sites are spread: the United States 
 \includegraphics[width=\linewidth]{fig2_seasonal_profile.pdf}
 \caption{Flare heat has a calendar cycle that crude output does not. Each cell is a country's average fire radiative
 power per observed night in that calendar month, as \% of its average month (Suomi-NPP, 2012--2025). Look at
-Nigeria's winter peak, Kazakhstan's summer peak and the United States' winter low: these swings come from what the
-satellite can see, so the models remove each country's average pattern.}
+Nigeria's winter peak, Kazakhstan's summer peak and the United States' winter low: these swings mostly reflect what
+the satellite can see (cloud, snow, night length), so the models remove each country's average pattern.}
 \label{fig:season}
 \end{figure}
 

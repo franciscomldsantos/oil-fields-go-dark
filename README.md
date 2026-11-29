@@ -21,10 +21,10 @@ JupyterLab and run all cells, or `jupyter nbconvert --to notebook --execute --in
 
 | Step | What it does | Time |
 |---|---|---|
-| `01_flare_sites.py` | downloads the EOG flare-site files, builds the site list | RUNTIME_01 |
-| `04_jodi.py` | downloads JODI crude production | RUNTIME_04 |
-| `05_eia.py` | downloads EIA production estimates, US state production, oil prices | RUNTIME_05 |
-| `06_us_areas.py` | downloads Census state boundaries, places US flare sites in EIA areas | RUNTIME_06 |
+| `01_flare_sites.py` | downloads the EOG flare-site files, builds the site list | about 3 min |
+| `04_jodi.py` | downloads JODI crude production | under 1 min |
+| `05_eia.py` | downloads EIA production estimates, US state production, oil prices | under 1 min (90 MB download) |
+| `06_us_areas.py` | downloads Census state boundaries, places US flare sites in EIA areas | under 1 min |
 | `07_build_monthly.py` | builds the monthly panels from `data/processed/` | about 1 min |
 | `08_report.py` | writes `docs/data_report.md` | seconds |
 | `09_regression.ipynb` | regression with country fixed effects (main answer) | under 1 min |
@@ -40,9 +40,10 @@ before step 04. The key is a free FIRMS "MAP_KEY" (<https://firms.modaps.eosdis.
 printed or saved.
 
 Times are from a laptop (12 threads, 7.4 GB memory). Nothing needs a GPU or any resource beyond the workspace.
-Random seeds are fixed. JODI and EIA revise their files every month; the hashes of the files used for the paper are in
-`docs/download_manifest.csv`, and a download that differs from them prints a note, since small differences in the
-numbers would then come from revised data.
+Random seeds are fixed. JODI and EIA publish new months and revise old ones every month. The analysis keeps only the
+months used in the paper (JODI to August 2026, EIA to June 2026; `LAST_MONTH` in `code/helpers.py`), and a download
+that differs from the files used for the paper (hashes in `docs/download_manifest.csv`) prints a note, since small
+differences in the numbers would then come from revised data.
 
 ## Outputs
 

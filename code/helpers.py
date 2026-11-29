@@ -22,6 +22,11 @@ MANIFEST = DOCS / "download_manifest.csv"
 
 FIRMS_PROCESSED = PROCESSED / "firms"     # split detection files (stage 3)
 
+# Last month of each production source in the files used for the paper (retrieved 2 and 7 November 2026,
+# docs/sources.md). JODI and EIA publish new months every month; a later download would otherwise add months
+# and change the test set. Earlier months can still be revised by the providers (see download()).
+LAST_MONTH = {"jodi": "2026-08", "eia_intl": "2026-06", "eia_us": "2026-08"}
+
 FLARE_RADIUS_KM = 2.0
 EARTH_RADIUS_KM = 6371.0088
 

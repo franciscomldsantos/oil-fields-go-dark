@@ -37,6 +37,7 @@ notebook, rerun the notebooks from the first one affected through `13_figures_ta
 | 18 | **US areas use the United States' observed nights** | per-area observation | The main pass is the same UTC day across the US; per-area tables would need stage 6 before stage 3. Caveat: Alaska's midsummer shows ~0 heat rather than gaps | `07_build_monthly.main` (US panel) |
 | 19 | **Three small FIRMS metadata CSVs committed** (request log, availability, missing-day list) | commit nothing from `data/raw/` | `08_report.py` needs them; they hold no key | `.gitignore` (`!data/raw/firms/*.csv`) |
 | 20 | **Download hash check**: a new download that differs from the hashes in `docs/download_manifest.csv` prints a note | none | JODI and EIA revise monthly; a reproduction should know why numbers differ | `helpers.download` |
+| 44 | **Study period fixed to the files used for the paper**: JODI to 2026-08, EIA international to 2026-06, EIA US areas to 2026-08; later months in a new download are left out | use whatever a new download contains | Keeps the test set the one in the paper when the data are re-downloaded later; earlier months can still be revised by the providers (decision 20 reports it) | `helpers.LAST_MONTH`, used in `07_build_monthly.py` and `08_report.py` |
 
 ## Analysis (notebooks 09-12)
 
