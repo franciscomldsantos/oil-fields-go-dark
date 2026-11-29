@@ -1,0 +1,8 @@
+# Packages needed to run code/ (tested with Python 3.13.9 and the versions noted)
+numpy>=2.0          # tested 2.4.2
+pandas>=2.2         # tested 3.0.1
+scipy>=1.11         # tested 1.17.1  (KD-tree matching of detections to flare sites)
+requests>=2.31      # tested 2.32.5
+python-dotenv>=1.0  # tested 1.1.0   (reads FIRMS_MAP_KEY from .env)
+openpyxl>=3.1       # tested 3.1.5   (reads the EOG .xlsx files)
+matplotlib>=3.8     # tested 3.10.8  (point-in-polygon for US states)
