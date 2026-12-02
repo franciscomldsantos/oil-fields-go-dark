@@ -22,8 +22,8 @@ helper are in `code/helpers.py`. All paths are relative to the project folder.
 The FIRMS key is read from `FIRMS_MAP_KEY` in `.env` (git-ignored, as is
 `data/raw/` apart from three small FIRMS metadata files) and is never printed or
 written to a file; logged URLs use `[MAP_KEY]`. Script numbers follow the order
-they must run in. Step 3 of the brief (JODI) is `04_jodi.py` because the FIRMS
-filter depends only on stages 1-2.
+they must run in. JODI (step 3 of the original data-collection plan) is `04_jodi.py`
+because the FIRMS filter depends only on stages 1-2.
 
 Stages 7 and 8 read only `data/processed/` (plus the three FIRMS metadata files),
 so the panels can be rebuilt without the 1.6 GB of raw FIRMS data: run 01, 04,
@@ -81,7 +81,7 @@ so the panels can be rebuilt without the 1.6 GB of raw FIRMS data: run 01, 04,
 ## Step 2 - FIRMS download
 
 - **API documentation checked on 2 Nov 2026 (API version 4.2.5).** Three
-  findings changed the plan in the brief:
+  findings changed the original data-collection plan:
   1. The `country` endpoint is marked "Feature currently not available", and a
      test call returned HTTP 400 "Invalid API call.". Detections were therefore
      requested with the documented `area` endpoint over bounding boxes. It is
@@ -240,7 +240,7 @@ of longitude, so the rule is applied per country:
   midsummer months show near-zero heat rather than gaps, because US areas use
   the United States' observed nights.
 
-## Step 3 of the brief - JODI
+## Step 3 of the data-collection plan - JODI
 
 - Files: annual primary CSVs 2012-2025 plus `primaryyear2026.csv`. Rows kept:
   `ENERGY_PRODUCT = CRUDEOIL`, `FLOW_BREAKDOWN = INDPROD` (production), the 15

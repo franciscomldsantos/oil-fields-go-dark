@@ -3,7 +3,8 @@
 This project tests whether night-time heat from gas flares, seen by the VIIRS satellites (NASA FIRMS), predicts the
 monthly crude oil output of 15 large producers in 2012-2026, and whether it revealed the 2026 Gulf shut-ins. It
 compares a fixed-effects regression, a random forest, a neural network and Gaussian processes against the naive
-forecast "output stays at its last reported value" (paper: `paper/main.tex`; recording: *link to be added*).
+forecast "output stays at its last reported value" (paper: `paper.pdf`, LaTeX source in `paper/`; recording:
+*link to be added*).
 
 ## Install
 
@@ -33,6 +34,9 @@ same `python` as the scripts, so the notebooks use the packages you installed).
 | `11_gaussian_process.ipynb` | Gaussian processes, the 2026 shut-ins | about 3 min |
 | `12_robustness.ipynb` | EIA, NOAA-20, no seasonal adjustment, US states | under 1 min |
 | `13_figures_tables.ipynb` | every figure and table of the paper | under 1 min |
+
+`code/quicktest_kwt_sau.py` is the earlier Kuwait-Saudi test (separate download, needs the key) that the
+observed-night rule was checked against; its outputs are in `data/processed/quicktest_kwt_sau_*`.
 
 **Full path (about 8 hours; needs a free FIRMS key).** Also run `02_firms_download.py` (about 7 hours, rate-limited)
 after step 01, once with `--sensor snpp` and once with `--sensor noaa20`, then `03_firms_process.py` (about 15 minutes),

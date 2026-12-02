@@ -1,4 +1,5 @@
-"""Stage 2: download NASA FIRMS VIIRS Suomi-NPP detections (standard + near-real-time).
+"""Stage 2: download NASA FIRMS VIIRS detections, Suomi-NPP and (as a separate series) NOAA-20,
+standard processing then near-real-time.
 
 The FIRMS 'country' endpoint is currently disabled (it answers 'Invalid API call.'),
 so detections are requested with the 'area' endpoint over bounding boxes that
@@ -236,7 +237,7 @@ def main():
     for s, a, b in ranges:
         print(f"{s}: {a} .. {b}")
     if args.sensor == "snpp" and avail[sp][0] > date(2012, 1, 31):
-        raise SystemExit("VIIRS_SNPP_SP does not reach back to January 2012 - stopping (see brief).")
+        raise SystemExit("VIIRS_SNPP_SP does not reach back to January 2012 - stopping (the study starts in 2012).")
 
     n_req = sum(len(list(year_chunks(y, a, b))) for _, a, b in ranges for y in range(a.year, b.year + 1))
     print(f"requests per box: {n_req}; boxes: {args.boxes}; "

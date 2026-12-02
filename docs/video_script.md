@@ -33,7 +33,8 @@ Analytics at HEC Lausanne: "Did the oil fields go dark?"
 
 **[Slide 2]** Official oil statistics are slow. The JODI database, the main public source of monthly crude production
 by country, comes out two to three months late, and several big producers simply stop reporting: Iran since 2018,
-the Emirates since 2019, Russia since 2023, Iraq since 2024. In March 2026 crude output collapsed across the Gulf -
+the Emirates since 2019, Russia since 2023, Iraq since 2024. In March 2026, during the war between Iran and the
+United States and Israel, the Strait of Hormuz was effectively closed and crude output collapsed across the Gulf -
 Kuwait's halved, Saudi Arabia's fell by a third - and most Gulf producers had no official figures at all.
 
 But oil comes out of the ground with gas, and where that gas cannot be used it is burned in flares. Flares are among
@@ -99,8 +100,9 @@ than chance.
 States, heat jumps around while output barely moves. That already hints at the answer.
 
 **[Slide 11]** The regression: none of the four heat signals is significant, jointly or alone - the joint p-value is
-0.37 - and heat adds one percentage point of R-squared. A 10% rise in heat goes with a 0.04% change in output. So
-pooled across countries: no link.
+0.37 - and heat adds one percentage point of R-squared. A 10% rise in heat goes with a 0.04% change in output. Two
+of the signals, heat and the number of detections, move almost together - their changes correlate 0.83 - so I read
+the joint test, not the single coefficients. So pooled across countries: no link.
 
 But the per-country slopes tell a story. Heat follows output clearly in Iraq, Nigeria and Oman, and probably Libya. In
 Saudi Arabia, Kuwait, the Emirates and the United States, nothing. And the six countries that flare least per barrel
@@ -118,16 +120,20 @@ in June when output came back. Saudi heat almost tripled in April while output w
 
 With EIA's figures I can add Iraq, which stopped reporting to JODI: there the shut-in is unmistakable. Heat fell 68%
 in one month, 6.6 standard deviations below normal, together with output. And in the Emirates heat went up 23 times
-while output fell - perhaps gas that could no longer be processed was flared, but my data cannot tell.
+while output fell - perhaps gas that could no longer be processed was flared, or fires from the strikes on Gulf
+energy sites; the satellite data cannot tell a flare from a fire.
 
-**[Slide 14]** These conclusions survive four checks: EIA instead of JODI, the NOAA-20 satellite instead of Suomi-NPP,
-no seasonal adjustment, and official U.S. state data, where only North Dakota - the high-flaring state - shows a link.
+**[Slide 14]** The forecasting conclusion survives four checks: EIA instead of JODI, the NOAA-20 satellite instead of
+Suomi-NPP, no seasonal adjustment, and official U.S. state data, where only North Dakota - the high-flaring state -
+shows a link. One caveat: on 2018 to 2024 alone, the heat signals are jointly significant - but as a contrast
+between heat and detection counts, not "more heat, more oil", and it still does not forecast.
 
 ### 5. What I would do next (13:00-15:00)
 
 **[Slide 15]** The limits. My benchmark uses the last reported month, but in real time JODI is two to three months
 late, so a real nowcast would face an easier benchmark. Monthly averages hide when within the month something
-happened. Heat is not gas volume. And with 15 countries, inference is fragile.
+happened. Heat is not gas volume, and the satellite cannot tell a flare from a fire at the same site. And with 15
+countries, inference is fragile.
 
 Next, I would build country-specific models for the high-flaring producers like Iraq, where heat works; use weekly
 instead of monthly heat to catch the timing of shut-ins; and switch to NOAA-20 and NOAA-21, because Suomi-NPP stopped

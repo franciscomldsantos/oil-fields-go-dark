@@ -1,4 +1,4 @@
-"""Stage 4 (brief step 3): JODI-Oil World Database monthly crude oil production.
+"""Stage 4: JODI-Oil World Database monthly crude oil production.
 
 Output: data/processed/jodi_crude_production.csv - one row per country, month and
 unit for ENERGY_PRODUCT = CRUDEOIL, FLOW_BREAKDOWN = INDPROD (production).

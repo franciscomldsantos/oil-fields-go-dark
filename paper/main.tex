@@ -41,8 +41,8 @@ uncertainty needed to judge the 2026 events. The answer is mostly negative. Pool
 not predict output changes, and no model beats the naive forecast on the 2025--2026 test months (mean absolute errors
 of 5.0--5.2\%, against 5.0\% for the naive forecast). Heat tracks output only in some countries that flare a large
 share of their gas, such as Iraq and Nigeria. Iraq's 2026 shut-in was plainly visible in heat; Kuwait's and Saudi
-Arabia's were not, in the month they happened. The conclusions hold with EIA estimates instead of JODI, with NOAA-20 instead of Suomi-NPP, and within the
-United States.
+Arabia's were not, in the month they happened. The forecasting result holds with EIA estimates instead of JODI, with
+NOAA-20 instead of Suomi-NPP, and within the United States.
 \end{abstract}
 
 \begin{keywords}
@@ -61,10 +61,12 @@ monthly crude production by country \cite{JODI}, publishes figures two to three 
 downloaded for this paper on 2 November 2026 end in August 2026), and several large
 producers stop reporting for years: in the data used here, Iran has no value after July 2018, the United Arab Emirates
 none after December 2018, Russia none after March 2023 and Iraq none after March 2024. The months in which figures
-would matter most are often the ones in which they are missing. In March 2026 crude output fell abruptly across the
-Gulf: Kuwait's reported production halved, Saudi Arabia's fell by a third, and estimates from the U.S. Energy
-Information Administration (EIA) put Iraq's fall at nearly two thirds \cite{EIA}. Of the Gulf producers, only Kuwait
-and Saudi Arabia reported 2026 figures to JODI.
+would matter most are often the ones in which they are missing. In March 2026, during the war between Iran and the
+United States and Israel \cite{AlJazeera2026}, the Strait of Hormuz was effectively closed to tanker traffic, and the
+U.S. Energy Information Administration (EIA) estimates that Iraq, Saudi Arabia, Kuwait, the United Arab Emirates, Qatar
+and Bahrain together shut in 7.5 million barrels a day of crude production that month \cite{EIASTEO2026}. Kuwait's
+reported production halved, Saudi Arabia's fell by a third, and EIA's estimates put Iraq's fall at nearly two thirds
+\cite{EIA}. Of the Gulf producers, only Kuwait and Saudi Arabia reported 2026 figures to JODI.
 
 Satellites offer an independent view. Crude oil comes out of the ground with dissolved gas; where that gas cannot be
 used, reinjected or sold, it is burned in flares, and flares are among the hottest and most persistent features on
@@ -259,7 +261,7 @@ and 33.1 million NOAA-20 rows. Only night-time rows are kept, and each is matche
 \emph{global} catalogue by great-circle distance, so that a detection next to a Qatari flare is not credited to Saudi Arabia; it is kept if that site is
 within 2\,km and belongs to a study country. Rows seen through two overlapping boxes are kept once (for Iraq, which
 was downloaded through both, the two copies agree exactly: 1,331,389 detections each). This leaves 8.35 million
-Suomi-NPP and 4.92 million NOAA-20 detections. Each detection is dated by its local-solar night (from local noon to
+Suomi-NPP and 4.92 million NOAA-20 detections, 11.2 million of them at the oil-upstream sites used below. Each detection is dated by its local-solar night (from local noon to
 the next noon, labelled by the morning date), because one night's overpasses can straddle UTC midnight.
 
 \subsection{Which nights were observed}
@@ -371,7 +373,9 @@ moves.}
 Table~\ref{tab:regression} reports the regressions on the training years. In changes, none of the four heat slopes is
 distinguishable from zero, and jointly they are not either ($p = 0.37$); adding heat to country drift raises the
 $R^2$ from 0.016 to 0.026. With the change in log FRP per night alone, the slope is 0.004 ($p = 0.66$): a 10\% rise in
-heat goes with an output change of 0.04\%. The descriptive regression in levels finds a coefficient different from
+heat goes with an output change of 0.04\%. The four signals overlap: the monthly changes in FRP and in detections per
+night correlate 0.83, so the model can trade one against the other, which is why their separate slopes take opposite
+signs; the joint test and the FRP-only slope are therefore the quantities to read. The descriptive regression in levels finds a coefficient different from
 zero only for the share of nights with a detection (negative, $p = 0.047$); since levels share trends, it is not
 interpreted.
 
@@ -439,7 +443,7 @@ every model that uses heat.}
 \label{fig:errors}
 \end{figure}
 
-\subsection{Honest intervals, but no narrower than the naive ones}
+\subsection{Intervals as reliable as the naive ones, and no narrower}
 
 Left unconstrained, the Gaussian process memorises its training months: for Kuwait it fits a noise standard deviation
 of 0.03\% against an actual spread of 3.6\%. A smallest length scale of one standard deviation scores best in
@@ -447,8 +451,9 @@ validation (Table~\ref{tab:gp}), though still below the naive interval $0 \pm 1.
 standard deviation of output changes. The fitted GPs find no usable information in heat for seven of the thirteen
 countries (Kuwait, Iran, Angola, Kazakhstan, the UAE, the United States and Venezuela), where they reduce to the naive
 forecast with an interval. On the test months the 95\% intervals contain 97\% of the 2025 changes (naive: 96\%) and are
-barely narrower (18.2 against 18.6 percentage points); in 2026 both kinds of interval miss more than a fifth of the
-months.
+barely narrower (18.2 against 18.6 percentage points). Neither kind of interval is reliable in turbulent periods: in
+validation both covered about 90\% of the changes rather than 95\% (Table~\ref{tab:gp}), and in 2026 both miss more
+than a fifth of the months.
 
 \input{tables/tab_gp}
 
@@ -465,7 +470,9 @@ Kuwait's heat fell by 51\% (the usual seasonal change is about $-16$\%) while Sa
 $-22$\%). NOAA-20 sees the same directions in ten of these twelve months but larger March falls (59\% and 53\%): for
 producers that flare little, two satellites in the same orbit can differ by a factor of two on a month's change. The
 Suomi-NPP data gaps of this period (parts of 9--12 March, 28--30 April, 1--2 June and 10--16 July) are handled by the
-observation rule; every month keeps at least 24 observed nights in both countries.
+observation rule; every month keeps at least 24 observed nights in both countries. Saudi output fell again in August
+2026, by 23\%, while its heat changed little ($-12$\%, $z = -0.4$); this fall, too, lies outside the heat-based
+interval.
 
 \input{tables/tab_event}
 
@@ -483,9 +490,11 @@ EIA's estimates bring in the Gulf producers that stopped reporting to JODI (Figu
 shut-in is plain in the heat data: from February to March 2026 its output fell by 64\% and its heat by 68\%, a change
 6.6 standard deviations below Iraq's usual month --- the country where the training data showed the clearest link
 between heat and output. In the UAE heat went the other way, rising by 17\% in March and to 23 times its February
-level in April while output fell by 36--47\%; Saudi Arabia's April rise is a smaller version of the same pattern. One
-possible reason is gas that could not be processed or exported being flared instead, but these data cannot show the
-cause. For context only, the Brent price rose from 71 to 117 US dollars per barrel between February and April 2026
+level in April while output fell by 36--47\%; Saudi Arabia's April rise is a smaller version of the same pattern. Two
+explanations are possible, and these data cannot tell them apart: gas that could not be processed or exported may have
+been flared instead, and drone and missile strikes during the war set fires at Gulf energy sites
+\cite{AlJazeera2026}, which the FIRMS detections used here do not distinguish from flares when they lie near a flare
+site. For context only, the Brent price rose from 71 to 117 US dollars per barrel between February and April 2026
 (Figure~\ref{fig:brent}); prices are not a model input.
 
 \begin{figure}[tbp]
@@ -514,7 +523,13 @@ JODI. The heat models lower the squared error relative to the naive forecast (ga
 absolute error (MAE 4.66\% against 4.42\%): they gain in the large Gulf months of Kuwait, Iraq and the UAE and lose in
 calm countries. \emph{(b) NOAA-20 instead of Suomi-NPP}, on the same country-months from April 2018: the two satellites'
 monthly heat changes correlate 0.80, the per-country slopes have the same sign in ten of eleven countries, and neither
-beats the naive forecast. On this shorter period the pooled FRP slope is even slightly negative ($-0.03$). Figure
+beats the naive forecast. One result differs from the main model: on this shorter training period the four heat
+signals are jointly significant with Suomi-NPP ($p = 0.006$, and at most 0.03 when any one country is left out) and
+nearly so with NOAA-20 ($p = 0.07$). This is not ``more heat, more oil'': FRP alone has a slope of $-0.010$
+($p = 0.34$). The significance comes from a contrast between two collinear signals: holding detections fixed, more FRP
+goes with less output ($-0.029$), and holding FRP fixed, more detections go with more output ($0.032$), the signs found
+in the main model, where they are not significant. Such a contrast is hard to give a physical meaning, and it does not
+improve the forecasts. Figure
 \ref{fig:checks} shows how closely the two satellites agree on levels, and how JODI and EIA agree on changes.
 \emph{(c) Without the seasonal adjustment} the pooled result is unchanged; the adjustment sharpens the positive
 country slopes (Iraq's rises from 0.059 to 0.100) without changing the conclusion. \emph{(d) Inside the United
@@ -543,18 +558,20 @@ producers, the regression slopes are close to zero, a random forest and a neural
 validation, no model beats the naive forecast on 2025--2026, and the Gaussian-process intervals are no narrower than
 the naive ones. The link exists only in some countries that flare a large share of their associated gas, and that is
 where the 2026 shut-in showed: Iraq's heat fell by two thirds with its output, while Kuwait's and Saudi Arabia's March
-falls were invisible in that month's heat. These conclusions hold with a second output source, a second satellite,
-without the seasonal adjustment and within the United States.
+falls were invisible in that month's heat. The forecasting conclusions hold with a second output source, a second
+satellite, without the seasonal adjustment and within the United States; on 2018--2024 alone, a contrast between two
+of the heat signals is statistically significant, but it does not forecast.
 
 The result has a simple reading: flare heat measures gas that is \emph{not} used, so it follows output only where
 flaring is the default way of disposing of associated gas, and it responds as much to gas-handling capacity,
-regulation and emergencies as to crude production. For a monitoring system this means calibrating country by
+regulation and emergencies as to crude production; in a war, it can also include fires. For a monitoring system this means calibrating country by
 country, and treating a sharp change in heat as a signal to investigate rather than as a production figure.
 
 The study has limitations. The naive forecast uses the last reported month, while in real time JODI arrives two to
 three months late, so the benchmark here is harder to beat than a real nowcasting one would be. Cloud and night length
 make monthly heat noisy, and a monthly average discards the timing of events within the month. With 15 countries,
-clustered inference rests on few clusters. The flare catalogue ends in 2024, so newer flare sites are missed, and heat
+clustered inference rests on few clusters. The FIRMS detections do not separate flares from other fires at the same
+sites. The flare catalogue ends in 2024, so newer flare sites are missed, and heat
 is not volume: converting radiative power to flared gas, as EOG does, might help. Natural next steps are
 country-specific models for the high-flaring producers, weekly rather than monthly heat, and NOAA-20 and NOAA-21,
 which continue after Suomi-NPP stopped on 2 November 2026.

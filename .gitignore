@@ -35,3 +35,6 @@ __pycache__/
 .venv/
 .DS_Store
 .vscode/
+
+# Archive for uploading the paper to Overleaf (rebuilt from paper/ and figures/)
+overleaf_upload.zip
