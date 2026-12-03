@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to download the satellite detections; see the paper's appendix.
 """Stage 2: download NASA FIRMS VIIRS detections, Suomi-NPP and (as a separate series) NOAA-20,
 standard processing then near-real-time.
 

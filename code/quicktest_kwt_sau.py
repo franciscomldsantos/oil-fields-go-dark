@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to run the Kuwait-Saudi quick test; see the paper's appendix.
 """Quick test: Kuwait and Saudi Arabia, January 2025 to today, two sensors kept apart.
 
 Downloads FIRMS VIIRS detections for one small box around the Kuwaiti and Saudi

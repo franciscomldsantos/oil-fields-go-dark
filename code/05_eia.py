@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to download the EIA data; see the paper's appendix.
 """Stage 5: EIA data - a second production source, US state production, oil prices.
 
 Source: EIA bulk download files (no API key needed), listed at

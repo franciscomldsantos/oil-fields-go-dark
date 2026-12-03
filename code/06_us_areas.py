@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to place US flare sites in EIA areas; see the paper's appendix.
 """Stage 6: assign US flare sites to EIA production areas (states and federal offshore).
 
 EIA reports US crude production by state plus two federal offshore areas,

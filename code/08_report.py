@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to write the data report; see the paper's appendix.
 """Stage 8: write docs/data_report.md from the processed files.
 
 Reads data/processed/ plus three small FIRMS metadata files kept in git

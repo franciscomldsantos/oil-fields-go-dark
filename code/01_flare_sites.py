@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to build the flare-site list; see the paper's appendix.
 """Stage 1: flare site locations from the EOG annual global gas flare files (2012-2024).
 
 Output: data/processed/flare_sites.csv - one row per physical flare site with

@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to share code between stages; see the paper's appendix.
 """Shared code for 'Did the oil fields go dark?': the data pipeline (stages 01-08)
 and the analysis notebooks (09-13).
 

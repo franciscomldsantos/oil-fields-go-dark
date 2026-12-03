@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to match detections to flare sites; see the paper's appendix.
 """Stage 3: night-time FIRMS detections near flare sites, and which nights were observed.
 
 Suomi-NPP (VIIRS_SNPP_SP, then VIIRS_SNPP_NRT) and NOAA-20 (VIIRS_NOAA20_SP, then

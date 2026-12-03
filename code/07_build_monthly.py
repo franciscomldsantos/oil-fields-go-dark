@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to build the monthly panels; see the paper's appendix.
 """Stage 7: monthly panels, built from data/processed/ only (no raw FIRMS files needed).
 
     data/processed/flares_monthly.csv           one row per study country and month

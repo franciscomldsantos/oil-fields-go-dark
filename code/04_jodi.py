@@ -1,3 +1,4 @@
+# Co-written by me and Claude Code (Anthropic), to download and clean the JODI data; see the paper's appendix.
 """Stage 4: JODI-Oil World Database monthly crude oil production.
 
 Output: data/processed/jodi_crude_production.csv - one row per country, month and
